@@ -6,7 +6,6 @@ import org.n52.jackson.datatype.jts.JtsModule;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.ext.javatime.ser.LocalDateSerializer;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,9 +17,10 @@ import java.time.format.DateTimeFormatter;
 @Configuration
 public class WsBaseConfig {
 
+    // Declared as JsonMapper so Boot's own JsonMapper backs off (see WsBaseConfigTest).
     @Bean
     @Primary
-    ObjectMapper objectMapper(final GeometryFactory wgs84GeometryFactory) {
+    JsonMapper objectMapper(final GeometryFactory wgs84GeometryFactory) {
         final var localDateModule = new SimpleModule();
         final var localDateSerializer =
                 new LocalDateSerializer(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
