@@ -28,9 +28,10 @@ spec:
       postInitApplicationSQL:
         - CREATE EXTENSION IF NOT EXISTS postgis
         - CREATE EXTENSION IF NOT EXISTS fuzzystrmatch
+  # Requests = limits: "Guaranteed", so when memory runs out every other pod is killed first.
   resources:
-    requests: { cpu: 50m, memory: 192Mi }
-    limits: { memory: 512Mi }
+    requests: { cpu: 500m, memory: 384Mi }
+    limits: { cpu: 500m, memory: 384Mi }
   # 0 = straight to fast shutdown; the 180 s default outlasts the node's 30 s shutdown budget.
   smartShutdownTimeout: 0
   # Keep: Ubuntu 26.04's AppArmor blocks Postgres' SIGURG wake-ups, see homelab-infra docs/postgres-apparmor.md.
