@@ -36,7 +36,6 @@ import java.awt.image.*;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.text.MessageFormat;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.*;
@@ -343,30 +342,29 @@ public class ModisDataService {
         if (Set.of(CLIMATE_PRECIPITATION, POPULATION_DENSITY, GP, GP_SIMPLIFIED)
                 .contains(product)) {
             return grids.entrySet().stream()
-                    .map(entry -> Map.entry(entry.getKey(), aggregateSpace(entry.getValue())))
+                    .map(
+                            entry ->
+                                    Map.entry(
+                                            entry.getKey(),
+                                            aggregateSpace(product, entry.getValue())))
                     .collect(MapCollectors.entriesToMap());
         }
         throw new IllegalArgumentException(
                 "Product " + product + " is not supported for Numeric Stat Data.");
     }
 
-    private TimeNumericStatData aggregateSpace(final GridCoverage2D grid) {
-        final var dataBuffer = grid.getRenderedImage().getData().getDataBuffer();
-        final var stats =
-                (switch (dataBuffer) {
-                            case final DataBufferFloat f -> Floats.asList(f.getData());
-                            case final DataBufferDouble d -> Doubles.asList(d.getData());
-                            case final DataBufferInt i -> Ints.asList(i.getData());
-                            case final DataBufferByte b -> Bytes.asList(b.getData());
-                            case final DataBufferShort s -> Shorts.asList(s.getData());
-                            default ->
-                                    throw new IllegalArgumentException(
-                                            MessageFormat.format(
-                                                    "No data buffer with type {0} expected.",
-                                                    dataBuffer.getDataType()));
-                        })
-                        .stream().mapToDouble(Number::doubleValue).summaryStatistics();
+    private TimeNumericStatData aggregateSpace(
+            final ModisProduct product, final GridCoverage2D grid) {
+        final var raster = grid.getRenderedImage().getData();
+        final var pixels =
+                raster.getPixels(
+                        raster.getMinX(),
+                        raster.getMinY(),
+                        raster.getWidth(),
+                        raster.getHeight(),
+                        (double[]) null);
+        final var stats = Arrays.stream(pixels).filter(product::hasData).summaryStatistics();
         return new TimeNumericStatData(
-                stats.getMin(), stats.getMax(), stats.getAverage(), stats.getCount());
+                stats.getMax(), stats.getMin(), stats.getAverage(), stats.getCount());
     }
 }

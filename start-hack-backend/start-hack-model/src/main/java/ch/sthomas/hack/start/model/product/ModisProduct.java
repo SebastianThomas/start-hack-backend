@@ -85,6 +85,14 @@ public enum ModisProduct {
         return this == GP_SIMPLIFIED;
     }
 
+    /** Pixels without data are above 60000 for GPP and hugely negative for the others. */
+    public boolean hasData(final double value) {
+        return switch (this) {
+            case GP, GP_SIMPLIFIED -> value <= 60000;
+            default -> value >= 0;
+        };
+    }
+
     public <T> Function<Object, T> mapPointEval() {
         return (Function<Object, T>) mapPointEval;
     }
