@@ -81,5 +81,11 @@
       matchDatasources: ['java-version'],
       enabled: false,
     },
+    // The same for the Java version in the Dockerfile.
+    {
+      matchPackageNames: ['eclipse-temurin'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
   ],
 }
