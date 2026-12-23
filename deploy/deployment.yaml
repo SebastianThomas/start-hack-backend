@@ -29,6 +29,7 @@ spec:
           image: ${WS_IMAGE}
           ports:
             - { name: http, containerPort: 8080 }
+            - { name: mgmt, containerPort: 8085 }
           volumeMounts:
             # jib sets SPRING_CONFIG_LOCATION=/config/ -> loads
             # /config/application.properties (+ -prod for the prod profile).
@@ -47,14 +48,14 @@ spec:
             - { name: SPRING_DATASOURCE_USERNAME, valueFrom: { secretKeyRef: { name: start-hack-db-app, key: username } } }
             - { name: SPRING_DATASOURCE_PASSWORD, valueFrom: { secretKeyRef: { name: start-hack-db-app, key: password } } }
           startupProbe:
-            httpGet: { path: /actuator/health/readiness, port: http }
+            httpGet: { path: /readyz, port: http }
             periodSeconds: 5
             failureThreshold: 60          # Flyway + JVM + GDAL init
           readinessProbe:
-            httpGet: { path: /actuator/health/readiness, port: http }
+            httpGet: { path: /readyz, port: http }
             periodSeconds: 10
           livenessProbe:
-            httpGet: { path: /actuator/health/liveness, port: http }
+            httpGet: { path: /livez, port: http }
             periodSeconds: 15
           resources:
             # Measured: startup peak 997MB, steady ~620MB RSS. The limit is set by
