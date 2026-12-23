@@ -132,47 +132,40 @@ public class ModisDataService {
                 .collect(MapCollectors.entriesToMap());
     }
 
-    public Map<Integer, BaseFeatureCollection> loadYears(final ModisProduct product) {
-        final var path = getPath(product);
-        final var productPathFilename = productPathFilename(product);
-        final var gdalToFeature = gdalToFeature(product);
-        return dataYearsStream()
-                .<Optional<Map.Entry<Integer, BaseFeatureCollection>>>mapToObj(
-                        year -> {
-                            try {
-                                final var filename = productPathFilename.apply(year);
-                                final var productPath = path.resolve(filename);
-                                return Optional.ofNullable(geoService.getTif(productPath))
-                                        .map(gridCoverageService.simplifyGrid(product))
-                                        .map(gridCoverageService::vectorize)
-                                        .map(gdalToFeature)
-                                        .map(f -> product.invert() ? invertCoords(f) : f)
-                                        .map(features -> Map.entry(year, features));
-                            } catch (final IOException e) {
-                                logger.info("Could not read Tif file and contour", e);
-                                return Optional.empty();
-                            }
-                        })
-                .flatMap(Optional::stream)
-                .collect(MapCollectors.entriesToMap());
+    private Optional<BaseFeatureCollection> loadYear(final ModisProduct product, final int year) {
+        final var productPath = getPath(product).resolve(productPathFilename(product).apply(year));
+        try {
+            return Optional.ofNullable(geoService.getTif(productPath))
+                    .map(gridCoverageService.simplifyGrid(product))
+                    .map(gridCoverageService::vectorize)
+                    .map(gdalToFeature(product))
+                    .map(f -> product.invert() ? invertCoords(f) : f);
+        } catch (final IOException e) {
+            logger.info("Could not read Tif file and contour", e);
+            return Optional.empty();
+        }
     }
 
     public void loadAndSaveData(final ModisProduct product) {
-        final var years = loadYears(product);
-        logger.info("Saving data for product {} at years {}", product, years.keySet());
-        years.forEach(
-                (year, vectors) -> {
-                    final var outputFileName =
-                            product.name().toLowerCase() + "-" + year + ".geojson";
-                    final var outputFile = outputFolder.resolve(outputFileName).toFile();
-                    outputFile.getParentFile().mkdirs();
-                    try {
-                        objectMapper.writeValue(outputFile, vectors);
-                        logger.debug("Saved vectors to {}", outputFile.toPath().toAbsolutePath());
-                    } catch (final JacksonException e) {
-                        logger.info(e.getMessage());
-                    }
-                });
+        // One year at a time, all years together do not fit into the heap.
+        dataYearsStream()
+                .forEach(
+                        year ->
+                                loadYear(product, year)
+                                        .ifPresent(vectors -> save(product, year, vectors)));
+    }
+
+    private void save(
+            final ModisProduct product, final int year, final BaseFeatureCollection vectors) {
+        final var outputFileName = product.name().toLowerCase() + "-" + year + ".geojson";
+        final var outputFile = outputFolder.resolve(outputFileName).toFile();
+        outputFile.getParentFile().mkdirs();
+        try {
+            objectMapper.writeValue(outputFile, vectors);
+            logger.debug("Saved vectors to {}", outputFile.toPath().toAbsolutePath());
+        } catch (final JacksonException e) {
+            logger.info(e.getMessage());
+        }
     }
 
     private Stream<PointData<Object>> getPointData(

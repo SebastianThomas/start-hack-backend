@@ -40,7 +40,8 @@ public class WsSchedulingConfig {
         logger.info("Administrative data loaded");
     }
 
-    @Scheduled(initialDelay = 1, timeUnit = TimeUnit.SECONDS)
+    // Runs last: it takes longest and the web app does not need these files.
+    @Scheduled(initialDelay = 11, timeUnit = TimeUnit.SECONDS)
     public void loadGrids() {
         modisDataService.loadAndSaveData();
         logger.info("MODIS Data Grids Loaded");

@@ -13,6 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.NotNull;
 
+import org.apache.commons.io.FileUtils;
 import org.geotools.api.coverage.grid.GridCoverage;
 import org.geotools.coverage.grid.GridCoverage2D;
 import org.geotools.coverage.grid.GridCoverageFactory;
@@ -114,7 +115,16 @@ public class GridCoverageService {
     public BaseFeatureCollection polygons(final GridCoverage2D gridCoverage) throws IOException {
         final var src = write(gridCoverage);
         // Don't create the temp file directly - gdal cannot override, only create a new file.
-        final var result = Files.createTempDirectory("contours").resolve("contours.geojson");
+        final var resultFolder = Files.createTempDirectory("contours");
+        try {
+            return polygons(src, resultFolder.resolve("contours.geojson"));
+        } finally {
+            FileUtils.deleteQuietly(src.toFile());
+            FileUtils.deleteQuietly(resultFolder.toFile());
+        }
+    }
+
+    private BaseFeatureCollection polygons(final Path src, final Path result) throws IOException {
         final var gdal =
                 ProcessUtils.executeProcess(
                         new ProcessBuilder(
